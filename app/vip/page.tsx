@@ -177,7 +177,6 @@ const visibleItems=useMemo(()=>{
  async function removeShare(v:string){await saveShare(shared.filter(x=>x!==v))}
  async function changeArchive(x:VaultItem,archived:boolean){
    if(!isAdmin||changingItem||saving)return;
-   if(archived&&!window.confirm(labels.confirm))return;
    setChangingItem(x.id);
    try{
      await updateDoc(doc(db,"vipVaultItems",x.id),{
