@@ -116,7 +116,23 @@ const visibleItems=useMemo(()=>{
   });
 
 },[listItems,search,purityFilter,sortBy,usdAmd]);
- function newItem(){setArchiveView(false);setPurityFilter("all");setEditing(null);setImages([]);setF({...emptyForm,purchaseCurrency:currency});setOpen(true)}
+ function newItem(){
+  setArchiveView(false);
+  setPurityFilter("all");
+  setEditing(null);
+  setImages([]);
+  setF({...emptyForm,purchaseCurrency:currency});
+  setOpen(true);
+
+  requestAnimationFrame(()=>{
+    requestAnimationFrame(()=>{
+      formRef.current?.scrollIntoView({
+        behavior:"smooth",
+        block:"start"
+      });
+    });
+  });
+}
  function editItem(x:VaultItem){
   setEditing(x);
 
