@@ -3,6 +3,7 @@
 import {useEffect,useState} from "react";
 import {ArrowLeft,ArrowRight,Star,X} from "lucide-react";
 import {useApp} from "./providers";
+import {toast} from "sonner";
 
 export type ImagePickerItem=
   | {kind:"existing";url:string}
@@ -84,6 +85,7 @@ export function ImagePicker(props:Props){
     ru:{main:"Главное",makeMain:"Сделать главным",left:"Переместить влево",right:"Переместить вправо",remove:"Удалить фото",drag:"Перетащите для сортировки"}
   }[locale];
   const [dragIndex,setDragIndex]=useState<number|null>(null);
+  const [converting,setConverting]=useState(false);
   const [overIndex,setOverIndex]=useState<number|null>(null);
 
   const reorder=(from:number,to:number)=>{
@@ -182,39 +184,72 @@ export function ImagePicker(props:Props){
       </div>
 
       {items.length<max&&(
-        <input
-          className="field"
-          type="file"
-          multiple
-          accept="image/*"
-          onChange={e=>{
-            const selected=Array.from(
-              e.currentTarget.files||[]
+  <input
+    className="field"
+    type="file"
+    multiple
+    disabled={converting}
+    accept="image/*,.heic,.heif"
+    onChange={async e=>{
+      const selected=Array.from(e.currentTarget.files||[]);
+      e.currentTarget.value="";
+
+      const free=Math.max(0,max-items.length);
+      const incoming:ImagePickerItem[]=[];
+
+      setConverting(true);
+
+      try{
+        for(const file of selected.slice(0,free)){
+          let result=file;
+
+          if(
+            /\.(heic|heif)$/i.test(file.name) ||
+            /heic|heif/i.test(file.type)
+          ){
+            const {heicTo}=await import("heic-to");
+
+            const blob=await heicTo({
+              blob:file,
+              type:"image/jpeg",
+              quality:0.92
+            });
+
+            result=new File(
+              [blob],
+              file.name.replace(/\.[^.]+$/,"")+".jpg",
+              {type:"image/jpeg"}
             );
+          }
 
-            const free=Math.max(
-              0,
-              max-items.length
-            );
+          incoming.push({
+            kind:"file",
+            file:result
+          });
+        }
 
-            const incoming=selected
-              .slice(0,free)
-              .map(file=>({
-                kind:"file" as const,
-                file
-              }));
+        if(incoming.length){
+          onChange([...items,...incoming]);
+        }
+      }catch(error){
+        console.error(error);
+        toast.error("Image conversion failed");
+      }finally{
+        setConverting(false);
+      }
+    }}
+  />
+)}
 
-            if(incoming.length){
-              onChange([
-                ...items,
-                ...incoming
-              ]);
-            }
-
-            e.currentTarget.value="";
-          }}
-        />
-      )}
+{converting&&(
+  <div className="muted">
+    {locale==="hy"
+      ?"Նկարները մշակվում են..."
+      :locale==="ru"
+      ?"Обработка фотографий..."
+      :"Processing images..."}
+  </div>
+)}
     </div>
   );
 }
